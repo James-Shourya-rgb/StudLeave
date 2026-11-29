@@ -1,0 +1,177 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ app.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Leave application · <span class="mono">{{ app.reference }}</span></div>
+    <h1>{{ app.category.name }} — {{ app.scholar|person }}</h1>
+    <p>{{ app.start_date|date:"l, d M Y" }} to {{ app.end_date|date:"l, d M Y" }} · <b>{{ app.total_days }} calendar day{{ app.total_days|pluralize }}</b></p>
+    <div style="margin-top:8px">{% include "partials/status.html" %}</div>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'leaves:application_pdf' app.pk %}"><svg class="ico"><use href="#i-download"/></svg>Download PDF</a>
+    {% if user_is_admin %}<a class="btn" href="{% url 'adminpanel:application_detail' app.pk %}"><svg class="ico"><use href="#i-settings"/></svg>Admin view</a>{% endif %}
+    {% if can_withdraw %}
+      <form method="post" action="{% url 'leaves:withdraw' app.pk %}" data-confirm="Withdraw {{ app.reference }}? It will stop in the approval route and any reserved days will be released. This cannot be undone." data-confirm-tone="danger solid" data-confirm-label="Withdraw application">
+        {% csrf_token %}<button class="btn danger" type="submit"><svg class="ico"><use href="#i-x"/></svg>Withdraw</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="sr-only">Approval progress</h2>
+  <ol class="stepper">
+    <li class="done"><div class="dot"><svg class="ico"><use href="#i-check"/></svg></div><div class="name">Submitted</div><div class="who">{{ app.submitted_at|date:"d M Y" }}</div></li>
+    {% for s in steps %}
+      <li class="{{ s|step_state }}">
+        <div class="dot">{% if s.status == 'RECOMMENDED' or s.status == 'APPROVED' %}<svg class="ico"><use href="#i-check"/></svg>{% elif s.status == 'REJECTED' %}<svg class="ico"><use href="#i-x"/></svg>{% else %}{{ forloop.counter }}{% endif %}</div>
+        <div class="name">{{ s.get_stage_display }}</div>
+        <div class="who">{% if s.acted_by %}{{ s.acted_by|person }} · {{ s.acted_at|date:"d M" }}{% elif s.status == 'PENDING' %}{% if s.assigned_to %}Now with {{ s.assigned_to|person }}{% else %}Awaiting assignment{% endif %}{% elif s.status == 'NOT_REACHED' %}Not required{% else %}Waiting{% endif %}</div>
+      </li>
+    {% endfor %}
+  </ol>
+  {% if app.status == 'PENDING' and current %}
+    <p class="notice" style="margin:16px 0 0"><b>Currently with:</b> {{ current.assigned_to|person }} ({{ current.get_stage_display }}){% if current.activated_at %}, since {{ current.activated_at|date:"d M Y, H:i" }}{% endif %}.</p>
+  {% elif app.status == 'APPROVED' %}
+    <p class="alert success" style="margin:16px 0 0"><svg class="ico"><use href="#i-check"/></svg>Final approval given on {{ app.decided_at|date:"d M Y" }}.</p>
+  {% elif app.status == 'REJECTED' %}
+    {% for s in steps %}{% if s.status == 'REJECTED' %}<div class="alert error" style="margin:16px 0 0"><svg class="ico"><use href="#i-x"/></svg><div><b>Not approved by {{ s.acted_by|person }} ({{ s.get_stage_display }}) on {{ s.acted_at|date:"d M Y" }}.</b><br>Reason: {{ s.comments }}</div></div>{% endif %}{% endfor %}
+  {% elif app.status == 'WITHDRAWN' %}
+    <p class="notice" style="margin:16px 0 0">Withdrawn by the scholar on {{ app.withdrawn_at|date:"d M Y" }}.</p>
+  {% endif %}
+</section>
+
+<div class="split section-gap">
+  <div class="stack">
+    {% if can_act %}
+    <section class="card decision" id="decide">
+      <div class="card-head"><h2>Your decision{% if current.is_final %} (final){% endif %}</h2><span class="badge info plain">{{ current.get_stage_display }} stage</span></div>
+      <p class="muted small">{% if current.is_final %}Approving gives final approval: the scholar is notified and any Casual Leave days are deducted.{% else %}Recommending sends the application to the next authority. Rejecting ends the workflow.{% endif %}</p>
+      <form method="post" action="{% url 'leaves:decide' app.pk %}" data-confirm-dynamic="decisionConfirm" data-reference="{{ app.reference }}">
+        {% csrf_token %}
+        <input type="hidden" name="step" value="{{ current.pk }}">
+        <div class="choices" role="radiogroup" aria-label="Decision">
+          {% for a in actions %}
+            <label class="choice"><input type="radio" name="action" value="{{ a }}" required>
+              {% if a == 'REJECT' %}<span class="no"><svg class="ico"><use href="#i-x"/></svg>Reject</span>
+              {% elif a == 'APPROVE' %}<span class="ok"><svg class="ico"><use href="#i-check"/></svg>Approve (final)</span>
+              {% else %}<span class="ok"><svg class="ico"><use href="#i-check"/></svg>Recommend</span>{% endif %}
+            </label>
+          {% endfor %}
+        </div>
+        <div class="field"><label for="id_comments" data-comment-label>Comments (optional)</label>
+          <textarea id="id_comments" name="comments" rows="3" maxlength="1000" placeholder="Add a note for the scholar and the next authority"></textarea></div>
+        <button class="btn success lg" type="submit" data-decision-submit style="width:100%">Submit decision</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h2>Leave details</h2></div>
+      <dl class="details">
+        <dt>Application ID</dt><dd class="mono">{{ app.reference }}</dd>
+        <dt>Leave category</dt><dd><span class="cat-dot" style="background:{{ app.category.color }}"></span>{{ app.category.name }}</dd>
+        <dt>From</dt><dd>{{ app.start_date|date:"l, d M Y" }}</dd>
+        <dt>To</dt><dd>{{ app.end_date|date:"l, d M Y" }}</dd>
+        <dt>Calendar days</dt><dd>{{ app.total_days }} (weekends included)</dd>
+        <dt>Reason</dt><dd class="reason">{{ app.reason }}</dd>
+        <dt>Contact during leave</dt><dd>{{ app.contact_phone|default:"—" }}</dd>
+        <dt>Address during leave</dt><dd>{{ app.address_during_leave|default:"—" }}</dd>
+        <dt>Approval route</dt><dd>{{ app.route.name }}</dd>
+        <dt>Submitted</dt><dd>{{ app.submitted_at|date:"d M Y, H:i" }}</dd>
+      </dl>
+    </section>
+
+    {% if app.event_name %}
+    <section class="card">
+      <div class="card-head"><h2>On-duty event</h2></div>
+      <dl class="details">
+        <dt>Event</dt><dd>{{ app.event_name }}</dd>
+        <dt>Organiser</dt><dd>{{ app.event_organizer }}</dd>
+        <dt>Venue</dt><dd>{{ app.event_venue }}</dd>
+        <dt>Purpose</dt><dd>{{ app.event_purpose }}</dd>
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if app.category.ta_only and app.ta_assignment %}
+    <section class="card">
+      <div class="card-head"><h2>TA duty arrangement</h2></div>
+      <dl class="details">
+        <dt>Course</dt><dd>{{ app.ta_assignment.course }}</dd>
+        <dt>Faculty In-charge</dt><dd>{{ app.ta_assignment.faculty_in_charge|person }}</dd>
+        <dt>Substitute TA</dt><dd>{{ app.substitute|person }} <span class="muted small">(active TA of the same course)</span></dd>
+      </dl>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h2>Supporting documents</h2></div>
+      {% for d in documents %}
+        <div style="display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+          <svg class="ico"><use href="#i-file"/></svg>
+          <div style="flex:1;min-width:0"><div class="row-title" style="overflow-wrap:anywhere">{{ d.original_name }}</div><div class="row-sub">{{ d.size|filesizeformat }} · uploaded {{ d.uploaded_at|date:"d M Y" }}{% if d.description %} · {{ d.description }}{% endif %}</div></div>
+          <a class="btn sm" href="{% url 'leaves:document_download' app.pk d.pk %}?inline=1" target="_blank" rel="noopener">View</a>
+          <a class="btn sm" href="{% url 'leaves:document_download' app.pk d.pk %}"><svg class="ico"><use href="#i-download"/></svg></a>
+        </div>
+      {% empty %}
+        <p class="muted" style="margin:0">No documents attached.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Scholar</h2></div>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span class="avatar lg">{{ app.scholar|initials }}</span><div><div class="row-title">{{ app.scholar|person }}</div><div class="row-sub">{{ app.scholar.profile.roll_number }} · {{ app.scholar.profile.programme }}</div></div></div>
+      <dl class="details">
+        <dt>Department</dt><dd>{{ app.scholar.profile.department }}</dd>
+        <dt>Supervisor</dt><dd>{{ app.scholar.profile.supervisor|person }}</dd>
+        <dt>TA scholar</dt><dd>{% if app.scholar.profile.is_ta_scholar %}Yes{% else %}No{% endif %}</dd>
+      </dl>
+    </section>
+
+    {% if snapshot %}
+    <section class="card">
+      <div class="card-head"><h2>Leave record</h2><span class="muted small">{{ snapshot.semester }}</span></div>
+      {% for c in snapshot.cards %}
+        <table class="breakdown">
+          <tr><td>{{ c.category.name }} entitlement</td><td>{{ c.bal.entitlement }}</td></tr>
+          <tr><td>Approved (used)</td><td>{{ c.bal.used }}</td></tr>
+          <tr><td>Reserved (incl. this request if in review)</td><td>{{ c.bal.reserved }}</td></tr>
+          <tr class="total"><td>Available</td><td>{{ c.bal.available }}</td></tr>
+        </table>
+      {% endfor %}
+      {% if snapshot.category_days %}
+      <h3 style="margin-top:14px">Other leave this semester</h3>
+      <table class="breakdown">{% for cat, d in snapshot.category_days.items %}<tr><td>{{ cat.name }}</td><td>{{ d.approved }} approved{% if d.pending %} · {{ d.pending }} pending{% endif %}</td></tr>{% endfor %}</table>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h2>Timeline</h2></div>
+      <ol class="timeline">
+        {% for e in events %}
+          <li><span class="tdot {{ e.action|event_tone }}"></span>
+            <div class="t-title">{{ e.get_action_display }}{% if e.stage and e.stage != 'SCHOLAR' %} · {{ e.actor_role }}{% endif %}</div>
+            <div class="t-meta">{{ e.actor|person }} · {{ e.timestamp|date:"d M Y, H:i" }}</div>
+            {% if e.comments %}<div class="t-body">{{ e.comments }}</div>{% endif %}
+          </li>
+        {% endfor %}
+        {% if app.status == 'PENDING' and current %}
+          <li><span class="tdot"></span><div class="t-title">Awaiting {{ current.get_stage_display }}</div><div class="t-meta">{{ current.assigned_to|person }}</div></li>
+        {% endif %}
+      </ol>
+    </section>
+
+    {% if ledger %}
+    <section class="card">
+      <div class="card-head"><h2>Balance records</h2></div>
+      <table class="breakdown">{% for l in ledger %}<tr><td>{{ l.get_entry_type_display }}<br><span class="small muted">{{ l.semester }} · {{ l.created_at|date:"d M Y" }}</span></td><td>{{ l.days|signed }}</td></tr>{% endfor %}</table>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

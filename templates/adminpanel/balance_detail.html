@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Balance · {{ scholar|person }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{% url 'adminpanel:balances' %}">Leave balances</a></div><h1>{{ scholar|person }}</h1><p>{{ scholar.profile.roll_number }} · {{ scholar.profile.department }}</p></div></div>
+<div class="split">
+  <div class="stack">
+    {% for sec in sections %}
+    <section class="card">
+      <div class="card-head"><h2>{{ sec.category.name }} · {{ sec.semester }}</h2>{% if sec.semester.is_active %}<span class="badge info plain">Active</span>{% endif %}</div>
+      <table class="breakdown">
+        <tr><td>Quota</td><td>{{ sec.bal.quota }}</td></tr>
+        {% if sec.bal.carry_from %}<tr><td>Carried from {{ sec.bal.carry_from.name }}</td><td>+{{ sec.bal.carry_forward }}</td></tr>{% endif %}
+        <tr><td>Adjustments</td><td>{{ sec.bal.adjustments|signed }}</td></tr>
+        <tr><td>Used</td><td>−{{ sec.bal.used }}</td></tr><tr><td>Reserved</td><td>−{{ sec.bal.reserved }}</td></tr>
+        <tr class="total"><td>Available</td><td>{{ sec.bal.available }}</td></tr>
+      </table>
+      {% if sec.entries %}<details style="margin-top:10px"><summary class="small">{{ sec.entries|length }} ledger record(s)</summary>
+        <table class="breakdown" style="margin-top:6px">{% for e in sec.entries %}<tr><td>{{ e.created_at|date:"d M Y" }} · {{ e.get_entry_type_display }}{% if e.application %} · {{ e.application.reference }}{% endif %}<br><span class="small muted">{{ e.reason }}{% if e.created_by %} — {{ e.created_by|person }}{% endif %}</span></td><td>{{ e.days|signed }}</td></tr>{% endfor %}</table></details>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  <section class="card decision" style="position:sticky;top:80px">
+    <div class="card-head"><h2>Manual adjustment</h2></div>
+    <p class="small muted">Adjustments are added as ledger records with your name and a mandatory reason. They are never silent edits.</p>
+    <form method="post" data-confirm="Record this balance adjustment?">{% csrf_token %}
+      {% field form.category %}{% field form.semester %}{% field form.days %}{% field form.reason %}
+      <button class="btn primary" type="submit">Record adjustment</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

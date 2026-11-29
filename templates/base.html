@@ -1,0 +1,120 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ portal.portal_name }}{% endblock %} · StudLeave LNMIIT</title>
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3a8a'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' fill='white' text-anchor='middle'%3ESL%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+{% include "partials/icons.html" %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="{% url 'core:home' %}">
+      <span class="brand-mark">SL</span>
+      <span><span class="brand-name">StudLeave</span><br><span class="brand-sub">LNMIIT · PhD Leave Portal</span></span>
+    </a>
+    <nav class="nav">
+      {% if user_is_scholar %}
+        <div class="nav-group">
+          <div class="nav-label">My leave</div>
+          <a href="{% url 'leaves:scholar_dashboard' %}" class="{% if request.path == '/scholar/' %}active{% endif %}"><svg class="ico"><use href="#i-home"/></svg>Dashboard</a>
+          <a href="{% url 'leaves:apply' %}" class="{% if '/scholar/apply' in request.path %}active{% endif %}"><svg class="ico"><use href="#i-plus"/></svg>Apply for leave</a>
+          <a href="{% url 'leaves:my_applications' %}" class="{% if '/scholar/applications' in request.path or '/applications/' in request.path %}active{% endif %}"><svg class="ico"><use href="#i-list"/></svg>My applications</a>
+          <a href="{% url 'leaves:balance' %}" class="{% if '/scholar/balance' in request.path %}active{% endif %}"><svg class="ico"><use href="#i-wallet"/></svg>Leave balance</a>
+        </div>
+      {% endif %}
+      {% if user_is_approver %}
+        <div class="nav-group">
+          <div class="nav-label">Approvals</div>
+          <a href="{% url 'leaves:review' %}" class="{% if request.path == '/review/' and request.GET.tab != 'all' and request.GET.tab != 'history' %}active{% endif %}"><svg class="ico"><use href="#i-inbox"/></svg>Needs my decision{% if pending_review_count %}<span class="count">{{ pending_review_count }}</span>{% endif %}</a>
+          <a href="{% url 'leaves:review' %}?tab=history" class="{% if request.GET.tab == 'history' %}active{% endif %}"><svg class="ico"><use href="#i-check"/></svg>Decided by me</a>
+          <a href="{% url 'leaves:review' %}?tab=all" class="{% if request.GET.tab == 'all' or '/applications/' in request.path %}active{% endif %}"><svg class="ico"><use href="#i-list"/></svg>All applications</a>
+        </div>
+      {% endif %}
+      {% if user_is_admin %}
+        <div class="nav-group">
+          <div class="nav-label">Administration</div>
+          <a href="{% url 'adminpanel:overview' %}" class="{% if request.path == '/manage/' %}active{% endif %}"><svg class="ico"><use href="#i-home"/></svg>Overview</a>
+          <a href="{% url 'adminpanel:applications' %}" class="{% active '/manage/applications' %}"><svg class="ico"><use href="#i-file"/></svg>Leave applications</a>
+          <a href="{% url 'adminpanel:balances' %}" class="{% active '/manage/balances' %}"><svg class="ico"><use href="#i-wallet"/></svg>Leave balances</a>
+          <a href="{% url 'adminpanel:reports' %}" class="{% active '/manage/reports' %}"><svg class="ico"><use href="#i-chart"/></svg>Reports</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">People</div>
+          <a href="{% url 'adminpanel:users' %}" class="{% if request.path == '/manage/users/' or '/manage/users/new' in request.path %}active{% endif %}"><svg class="ico"><use href="#i-users"/></svg>User accounts</a>
+          <a href="{% url 'adminpanel:scholars' %}" class="{% active '/manage/users/scholars' %}"><svg class="ico"><use href="#i-graduate"/></svg>Scholar profiles</a>
+          <a href="{% url 'adminpanel:faculty' %}" class="{% active '/manage/users/faculty' %}"><svg class="ico"><use href="#i-briefcase"/></svg>Faculty profiles</a>
+          <a href="{% url 'adminpanel:crud_list' 'departments' %}" class="{% active '/manage/s/departments' %}"><svg class="ico"><use href="#i-building"/></svg>Departments</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Approval structure</div>
+          <a href="{% url 'adminpanel:supervisors' %}" class="{% active '/manage/supervisors' %}"><svg class="ico"><use href="#i-user"/></svg>Supervisor assignments</a>
+          <a href="{% url 'adminpanel:crud_list' 'hods' %}" class="{% active '/manage/s/hods' %}"><svg class="ico"><use href="#i-building"/></svg>HOD assignments</a>
+          <a href="{% url 'adminpanel:crud_list' 'offices' %}" class="{% active '/manage/s/offices' %}"><svg class="ico"><use href="#i-shield"/></svg>DOAA &amp; Director</a>
+          <a href="{% url 'adminpanel:routes' %}" class="{% active '/manage/workflow' %}"><svg class="ico"><use href="#i-route"/></svg>Approval workflow</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Teaching assistants</div>
+          <a href="{% url 'adminpanel:crud_list' 'ta-assignments' %}" class="{% active '/manage/s/ta-assignments' %}"><svg class="ico"><use href="#i-swap"/></svg>TA assignments</a>
+          <a href="{% url 'adminpanel:crud_list' 'courses' %}" class="{% active '/manage/s/courses' %}"><svg class="ico"><use href="#i-book"/></svg>Courses</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Calendar &amp; policy</div>
+          <a href="{% url 'adminpanel:crud_list' 'semesters' %}" class="{% active '/manage/s/semesters' '/manage/s/years' %}"><svg class="ico"><use href="#i-calendar"/></svg>Semesters</a>
+          <a href="{% url 'adminpanel:crud_list' 'categories' %}" class="{% active '/manage/s/categories' %}"><svg class="ico"><use href="#i-list"/></svg>Leave policies</a>
+          <a href="{% url 'adminpanel:settings' %}" class="{% active '/manage/settings' %}"><svg class="ico"><use href="#i-settings"/></svg>System settings</a>
+          <a href="{% url 'adminpanel:audit' %}" class="{% active '/manage/audit' %}"><svg class="ico"><use href="#i-shield"/></svg>Audit log</a>
+        </div>
+      {% endif %}
+      <div class="nav-group">
+        <div class="nav-label">Account</div>
+        <a href="{% url 'notifications:list' %}" class="{% active '/notifications/' %}"><svg class="ico"><use href="#i-bell"/></svg>Notifications{% if unread_notifications %}<span class="count">{{ unread_notifications }}</span>{% endif %}</a>
+        <a href="{% url 'accounts:profile' %}" class="{% active '/accounts/' %}"><svg class="ico"><use href="#i-user"/></svg>My profile</a>
+        <a href="{% url 'core:help' %}" class="{% active '/help/' %}"><svg class="ico"><use href="#i-help"/></svg>Help &amp; rules</a>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="me">
+        <span class="avatar">{{ user|initials }}</span>
+        <span><span class="me-name">{{ user|person }}</span><br><span class="me-role">{{ user_role_label }}</span></span>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+        <button type="submit" class="btn"><svg class="ico"><use href="#i-logout"/></svg>Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost menu-btn" type="button" data-nav-toggle aria-label="Open menu"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <div class="crumbs">{% block crumbs %}{{ portal.institute_name }}{% endblock %}</div>
+      <div class="spacer"></div>
+      <span class="role-pill">{{ user_role_label }}</span>
+      <a class="bell" href="{% url 'notifications:list' %}" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+        <svg class="ico"><use href="#i-bell"/></svg>{% if unread_notifications %}<span class="dot">{{ unread_notifications }}</span>{% endif %}
+      </a>
+    </header>
+    <main class="content" id="main">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+<dialog class="confirm" id="confirm-dialog">
+  <form method="dialog">
+    <div class="body"><h2>Please confirm</h2><p data-confirm-text class="muted"></p></div>
+    <div class="actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok" data-confirm-ok>Confirm</button>
+    </div>
+  </form>
+</dialog>
+<script src="{% static 'js/portal.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Leave balances{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Leave balances</h1><p>{{ category.name }} balances calculated live from the semester quota, carry-forward and ledger records. Open a scholar to see every record or to make an adjustment.</p></div></div>
+<section class="card flush">
+  <form class="toolbar" method="get">
+    <div class="field grow"><label for="q">Search scholar</label><input type="search" id="q" name="q" value="{{ q }}"></div>
+    <div class="field"><label for="sm">Semester</label><select id="sm" name="semester">{% for s in semesters %}<option value="{{ s.pk }}" {% if semester and s.pk == semester.pk %}selected{% endif %}>{{ s }}{% if s.is_active %} (active){% endif %}</option>{% endfor %}</select></div>
+    <button class="btn primary" type="submit">Show</button>
+  </form>
+  <div class="table-wrap"><table class="data stack-sm">
+    <thead><tr><th>Scholar</th><th class="num">Quota</th><th class="num">Carried</th><th class="num">Adjust.</th><th class="num">Used</th><th class="num">Reserved</th><th class="num">Available</th><th></th></tr></thead>
+    <tbody>{% for s, b in rows %}
+      <tr><td data-label="Scholar"><div class="row-title">{{ s|person }}</div><div class="row-sub">{{ s.profile.roll_number }} · {{ s.profile.department.code }}</div></td>
+        <td data-label="Quota" class="num">{{ b.quota }}</td><td data-label="Carried" class="num">{{ b.carry_forward }}</td><td data-label="Adjustments" class="num">{{ b.adjustments|signed }}</td>
+        <td data-label="Used" class="num">{{ b.used }}</td><td data-label="Reserved" class="num">{{ b.reserved }}</td><td data-label="Available" class="num"><b>{{ b.available }}</b></td>
+        <td><a class="btn sm" href="{% url 'adminpanel:balance_detail' s.pk %}">Details</a></td></tr>
+    {% empty %}<tr><td colspan="8"><div class="empty"><p>No scholars or no semester configured.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

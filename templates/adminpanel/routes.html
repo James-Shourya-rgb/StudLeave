@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Approval workflow{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Approval structure</div><h1>Approval workflow</h1><p>Approvals are always sequential. Change the order of stages here if the institute's rules change — no code changes are needed. The Director must remain the final stage. Applications already submitted keep the route they started with.</p></div></div>
+{% for r in routes %}
+<section class="card">
+  <div class="card-head"><div><h2>{{ r.name }}</h2><p class="muted small" style="margin:0">{% if r.code == 'TA' %}Used for every application from a TA scholar, and always for TA Leave.{% else %}Used for scholars who are not Teaching Assistants.{% endif %}</p></div><span class="chip mono">{{ r.code }}</span></div>
+  <form method="post" data-route-editor data-labels='{"SUPERVISOR":"Thesis Supervisor","FACULTY_INCHARGE":"Faculty In-charge","HOD":"Head of Department","DOAA":"DOAA","DIRECTOR":"Director"}' data-confirm="Save the new stage order for {{ r.name }}?">
+    {% csrf_token %}<input type="hidden" name="route" value="{{ r.pk }}">
+    <input type="hidden" name="stages" value="{% for s in r.stages.all %}{{ s.stage }}{% if not forloop.last %},{% endif %}{% endfor %}">
+    <div class="route-editor"><span class="stage" style="background:var(--brand-50)">Scholar</span><span class="arrow">→</span><span data-stages class="route-editor"></span></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
+      <select aria-label="Stage to add" style="max-width:240px">{% for v, l in all_stages %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+      <button class="btn" type="button" data-add>Add stage</button>
+      <span style="flex:1"></span>
+      <button class="btn primary" type="submit">Save route</button>
+    </div>
+    <noscript><p class="small muted">Current order: {% for s in r.stages.all %}{{ s.get_stage_display }}{% if not forloop.last %} → {% endif %}{% endfor %}. JavaScript is needed to edit.</p></noscript>
+  </form>
+</section>
+{% endfor %}
+<div class="notice section-gap">Who sits behind each stage is configured elsewhere: supervisors in <a href="{% url 'adminpanel:supervisors' %}">Supervisor assignments</a>, Faculty In-charge in <a href="{% url 'adminpanel:crud_list' 'ta-assignments' %}">TA assignments</a>, HODs per department in <a href="{% url 'adminpanel:crud_list' 'hods' %}">HOD assignments</a>, and the DOAA/Director in <a href="{% url 'adminpanel:crud_list' 'offices' %}">DOAA &amp; Director</a>.</div>
+{% endblock %}

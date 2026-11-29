@@ -1,0 +1,119 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Apply for leave{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">New application</div>
+    <h1>Apply for leave</h1>
+    <p>Fill in the form below. Your request goes to the first approver as soon as you submit it, and you can follow its progress from your dashboard.</p>
+  </div>
+</div>
+
+{% if errors %}
+<div class="alert error" role="alert"><svg class="ico"><use href="#i-alert"/></svg>
+  <div><b>Your application was not submitted.</b><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+</div>
+{% endif %}
+
+<form id="apply-form" method="post" enctype="multipart/form-data" data-preview-url="{% url 'leaves:balance_preview' %}" data-today="{{ today|date:'Y-m-d' }}">
+{% csrf_token %}
+<div class="split">
+  <div class="card">
+    <div class="form-section">
+      <h3><span class="step-num">1</span>What kind of leave?</h3>
+      <div class="cat-picker" role="radiogroup" aria-label="Leave category">
+        {% for c in categories %}
+          <label class="cat-option">
+            <input type="radio" name="category" value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}checked{% endif %} required>
+            <span class="cat-card"><strong><span class="cat-dot" style="background:{{ c.color }}"></span>{{ c.name }}</strong><span>{{ c.description }}</span></span>
+          </label>
+        {% endfor %}
+      </div>
+      {% if form.category.errors %}<ul class="errorlist">{% for e in form.category.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <p class="notice" id="policy-note" style="margin-top:12px" aria-live="polite"></p>
+    </div>
+
+    <div class="form-section">
+      <h3><span class="step-num">2</span>When?</h3>
+      <div class="form-grid">
+        {% field form.start_date label="First day of leave" %}
+        {% field form.end_date label="Last day of leave" %}
+      </div>
+      <p class="help">Both days are included. Weekends and holidays inside the range are counted as leave days.</p>
+    </div>
+
+    <div class="form-section">
+      <h3><span class="step-num">3</span>Why, and how can you be reached?</h3>
+      <div class="form-grid">
+        {% field form.reason full=True label="Reason for leave" %}
+        {% field form.contact_phone %}
+        {% field form.address_during_leave %}
+      </div>
+    </div>
+
+    <div class="form-section" data-show-when="requires_event_details" hidden>
+      <h3><span class="step-num">+</span>On-duty event details</h3>
+      <div class="form-grid">
+        {% field form.event_name %}
+        {% field form.event_organizer %}
+        {% field form.event_venue %}
+        {% field form.event_purpose %}
+      </div>
+    </div>
+
+    {% if assignments %}
+    <div class="form-section" data-show-when="ta_only" hidden>
+      <h3><span class="step-num">+</span>TA duty cover</h3>
+      <p class="help" style="margin-top:-6px">Your course and Faculty In-charge come from your TA assignment — you don't need to type them.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="id_ta_assignment">TA assignment affected</label>
+          <select name="ta_assignment" id="id_ta_assignment">
+            {% for a in assignments %}<option value="{{ a.pk }}" {% if form.ta_assignment.value|stringformat:"s" == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.course.code }} · {{ a.course.name }} ({{ a.start_date|date:"d M Y" }} – {% if a.end_date %}{{ a.end_date|date:"d M Y" }}{% else %}ongoing{% endif %}; Faculty In-charge: {{ a.faculty_in_charge|person }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="id_substitute">Substitute TA<span class="req">*</span></label>
+          <select name="substitute" id="id_substitute" data-required-when-shown="1" data-initial="{{ form.substitute.value|default:'' }}">
+            <option value="{{ form.substitute.value|default:'' }}" selected></option>
+          </select>
+          <div class="help">Only active TAs of the same course are listed. Their own assignment must also cover your leave dates.</div>
+          <div class="alert warning" id="no-substitutes" hidden style="margin-top:8px">No eligible substitute is configured for this course. Contact the administrator before applying.</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-section">
+      <h3><span class="step-num">4</span>Supporting documents</h3>
+      <div class="field">
+        <label for="id_documents">Attach files</label>
+        {{ form.documents }}
+        <div class="help" id="doc-hint">Optional.</div>
+        <div class="help">PDF, JPG or PNG, up to {{ portal.max_upload_mb }} MB each, at most {{ portal.max_documents_per_application }} files.</div>
+        {% if form.documents.errors %}<ul class="errorlist">{% for e in form.documents.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% field form.document_description label="Short description of the attachment (optional)" %}
+    </div>
+
+    <div class="form-section">
+      {% field form.declaration %}
+      <div class="form-actions">
+        <a class="btn" href="{% url 'leaves:scholar_dashboard' %}">Cancel</a>
+        <button class="btn primary lg" type="submit"><svg class="ico"><use href="#i-arrow"/></svg>Submit application</button>
+      </div>
+    </div>
+  </div>
+
+  <aside style="position:sticky;top:80px">
+    <div class="card">
+      <h2>Summary</h2>
+      <div id="preview" class="preview" aria-live="polite"><p class="muted small" style="margin:0">Choose a leave type and dates to see how many days are counted, your balance and who will approve it.</p></div>
+      <p class="small muted" style="margin:12px 0 0">Casual Leave days are <b>reserved</b> while the application is in review and <b>deducted</b> only after the Director's final approval. A rejection or withdrawal releases them.</p>
+    </div>
+  </aside>
+</div>
+</form>
+{{ category_meta|json_script:"category-meta" }}
+{{ substitutes|json_script:"substitute-meta" }}
+{% endblock %}

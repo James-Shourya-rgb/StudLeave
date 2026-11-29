@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{% if creating %}New account{% else %}{{ target|person }}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><a href="{% url 'adminpanel:users' %}">User accounts</a></div><h1>{% if creating %}Create an account{% else %}{{ target|person }}{% endif %}</h1>
+  <p>{% if creating %}Fields marked * are required. Scholar-only fields are ignored for other roles.{% else %}Username <span class="mono">{{ target.username }}</span> · last login {{ target.last_login|date:"d M Y, H:i"|default:"never" }}{% endif %}</p></div>
+  {% if not creating and target != user %}
+  <div class="page-actions"><form method="post" action="{% url 'adminpanel:user_toggle' target.pk %}" data-confirm="{% if target.is_active %}Deactivate this account? The user is signed out immediately; their records are kept.{% else %}Reactivate this account?{% endif %}" data-confirm-tone="{% if target.is_active %}danger solid{% else %}primary{% endif %}">{% csrf_token %}<input type="hidden" name="back" value="{{ request.path }}"><button class="btn {% if target.is_active %}danger{% else %}primary{% endif %}" type="submit"><svg class="ico"><use href="#i-power"/></svg>{% if target.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></div>
+  {% endif %}
+</div>
+{% if pending_steps %}<div class="alert warning"><svg class="ico"><use href="#i-alert"/></svg><div><b>{{ pending_steps|length }} application(s) are waiting for this person's decision.</b> {% if not target.is_active %}Because the account is inactive, reassign them:{% endif %} {% for s in pending_steps %}<a href="{% url 'adminpanel:application_detail' s.application.pk %}">{{ s.application.reference }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div></div>{% endif %}
+<div class="split">
+  <section class="card">
+    <form method="post" novalidate>{% csrf_token %}
+      <div class="form-section"><h3>Identity &amp; role</h3>
+        <div class="form-grid">{% field form.first_name %}{% field form.last_name %}{% field form.username %}{% field form.email %}{% field form.role %}{% field form.department %}{% field form.designation %}{% field form.phone %}</div>
+      </div>
+      <div class="form-section"><h3>Scholar details</h3>
+        <div class="form-grid">{% field form.roll_number %}{% field form.programme %}{% field form.enrollment_date %}{% field form.supervisor %}{% field form.is_ta_scholar full=True %}</div>
+        <p class="help">TA course, Faculty In-charge and substitutes are managed in <a href="{% url 'adminpanel:crud_list' 'ta-assignments' %}">TA assignments</a>.</p>
+      </div>
+      <div class="form-section"><h3>Access</h3>
+        <div class="form-grid">{% field form.is_active %}{% if creating %}{% field form.password %}{% endif %}</div>
+      </div>
+      <div class="form-actions"><a class="btn" href="{% url 'adminpanel:users' %}">Cancel</a><button class="btn primary" type="submit">{% if creating %}Create account{% else %}Save changes{% endif %}</button></div>
+    </form>
+  </section>
+  {% if not creating %}
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Reset password</h2></div>
+      <form method="post" action="{% url 'adminpanel:user_password' target.pk %}" data-confirm="Set a new password for {{ target|person }}?">{% csrf_token %}
+        <div class="field"><label for="id_new_password">New password</label>{{ password_form.new_password }}</div>
+        <button class="btn" type="submit">Set password</button>
+      </form>
+    </section>
+    {% if ta_assignments %}
+    <section class="card"><div class="card-head"><h2>TA assignments</h2></div>
+      {% for t in ta_assignments %}<p><a href="{% url 'adminpanel:crud_edit' 'ta-assignments' t.pk %}">{{ t.course }}</a> — {{ t.faculty_in_charge|person }} {% if t.is_active %}<span class="badge approved">Active</span>{% else %}<span class="badge muted">Inactive</span>{% endif %}</p>{% endfor %}
+    </section>{% endif %}
+    {% if applications %}
+    <section class="card"><div class="card-head"><h2>Recent applications</h2><a class="btn sm" href="{% url 'adminpanel:balance_detail' target.pk %}">Balance</a></div>
+      {% for a in applications %}<p style="margin:0 0 6px"><a class="mono" href="{% url 'adminpanel:application_detail' a.pk %}">{{ a.reference }}</a> {{ a.category.name }} {% include "partials/status.html" with app=a %}</p>{% endfor %}
+    </section>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

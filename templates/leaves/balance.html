@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Leave balance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Leave balance</h1><p>Your balance is calculated from the semester quota, any carry-forward and the individual records listed below — nothing is a hand-typed number.</p></div>
+  <form method="get" class="page-actions">
+    <label class="sr-only" for="sem">Semester</label>
+    <select id="sem" name="semester" onchange="this.form.submit()" style="min-width:240px">
+      {% for s in semesters %}<option value="{{ s.pk }}" {% if selected and s.pk == selected.pk %}selected{% endif %}>{{ s }}{% if s.is_active %} (current){% endif %}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn">Show</button></noscript>
+  </form>
+</div>
+{% if not selected %}
+  <div class="card"><div class="empty"><h3>No semester configured</h3></div></div>
+{% endif %}
+{% for sec in sections %}
+<div class="split">
+  <section class="card">
+    <div class="card-head"><h2>{{ sec.category.name }} — {{ selected }}</h2></div>
+    <div class="big-number" style="margin-bottom:10px">{{ sec.bal.available }}<small> days available</small></div>
+    <table class="breakdown">
+      <tr><td>Semester quota ({{ selected.start_date|date:"d M Y" }} – {{ selected.end_date|date:"d M Y" }})</td><td>{{ sec.bal.quota }}</td></tr>
+      {% if sec.bal.carry_from %}<tr><td>Unused balance carried from {{ sec.bal.carry_from }}</td><td>+{{ sec.bal.carry_forward }}</td></tr>
+      {% elif selected.term_number == 1 %}<tr><td class="muted">First semester of the academic year — no carry-forward from the previous year</td><td>0</td></tr>{% endif %}
+      <tr><td>Administrative adjustments</td><td>{{ sec.bal.adjustments|signed }}</td></tr>
+      <tr><td>Entitlement</td><td>{{ sec.bal.entitlement }}</td></tr>
+      <tr><td>Approved leave (deducted)</td><td>−{{ sec.bal.used }}</td></tr>
+      <tr><td>Reserved by applications in review</td><td>−{{ sec.bal.reserved }}</td></tr>
+      <tr class="total"><td>Available</td><td>{{ sec.bal.available }}</td></tr>
+    </table>
+    {% for n in sec.bal.notes %}<p class="small muted" style="margin-top:8px">{{ n }}</p>{% endfor %}
+    <p class="notice" style="margin-top:14px">{{ sec.category.policy_note }}</p>
+  </section>
+  <section class="card flush">
+    <div class="card-head"><h2>Ledger records</h2></div>
+    <div class="table-wrap" style="margin-top:10px">
+    <table class="data">
+      <thead><tr><th>Date</th><th>Record</th><th class="num">Days</th></tr></thead>
+      <tbody>
+      {% for e in sec.entries %}
+        <tr><td class="nowrap">{{ e.created_at|date:"d M Y" }}</td>
+            <td><div class="row-title">{{ e.get_entry_type_display }}</div><div class="row-sub">{% if e.application %}<a href="{% url 'leaves:application_detail' e.application.pk %}">{{ e.application.reference }}</a> · {% endif %}{{ e.reason }}</div></td>
+            <td class="num">{{ e.days|signed }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3"><div class="empty" style="padding:18px"><p>No records in this semester.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+{% endfor %}
+{% if category_days %}
+<section class="card section-gap">
+  <div class="card-head"><h2>All categories in {{ selected }}</h2></div>
+  <table class="breakdown">
+    {% for cat, d in category_days.items %}<tr><td><span class="cat-dot" style="background:{{ cat.color }}"></span>{{ cat.name }}</td><td>{{ d.approved }} day(s) approved{% if d.pending %}, {{ d.pending }} in review{% endif %}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

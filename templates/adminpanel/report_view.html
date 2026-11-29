@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{% url 'adminpanel:reports' %}">Reports</a></div><h1>{{ title }}</h1><p>{{ description }} <span class="chip">{{ filters_text }}</span></p></div>
+  <div class="page-actions"><a class="btn" href="{% qs format='csv' %}"><svg class="ico"><use href="#i-download"/></svg>CSV</a><a class="btn primary" href="{% qs format='pdf' %}"><svg class="ico"><use href="#i-download"/></svg>PDF</a></div></div>
+<section class="card flush">
+  <form class="toolbar" method="get">
+    <div class="field"><label for="dp">Department</label><select id="dp" name="department"><option value="">All</option>{% for d in departments %}<option value="{{ d.pk }}" {% if params.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }}</option>{% endfor %}</select></div>
+    {% if key != 'ta' and key != 'departments' %}<div class="field"><label for="ct">Category</label><select id="ct" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}" {% if params.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>{% endif %}
+    {% if key == 'balances' %}<div class="field"><label for="sm">Semester</label><select id="sm" name="semester"><option value="">Active semester</option>{% for s in semesters %}<option value="{{ s.pk }}" {% if params.semester == s.pk|stringformat:"s" %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    {% elif key != 'ta' %}<div class="field"><label for="df">Leave from</label><input type="date" id="df" name="date_from" value="{{ params.date_from }}"></div><div class="field"><label for="dt">Leave to</label><input type="date" id="dt" name="date_to" value="{{ params.date_to }}"></div>{% endif %}
+    {% if key == 'decisions' %}<div class="field"><label for="oc">Outcome</label><select id="oc" name="status"><option value="">Both</option><option value="APPROVED" {% if params.status == 'APPROVED' %}selected{% endif %}>Approved</option><option value="REJECTED" {% if params.status == 'REJECTED' %}selected{% endif %}>Rejected</option></select></div>{% endif %}
+    <button class="btn primary" type="submit">Apply filters</button>
+  </form>
+  <div class="table-wrap"><table class="data">
+    <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ columns|length }}"><div class="empty"><p>No records match these filters.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="pagination"><span>{{ rows|length }} row{{ rows|length|pluralize }}</span></div>
+</section>
+{% endblock %}

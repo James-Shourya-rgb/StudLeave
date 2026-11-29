@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{% if obj %}Edit{% else %}Add{% endif %} {{ section.singular }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{% url 'adminpanel:crud_list' section.key %}">{{ section.title }}</a></div><h1>{% if obj %}Edit {{ section.singular }}{% else %}Add {{ section.singular }}{% endif %}</h1><p>{{ section.intro }}</p></div></div>
+<section class="card" style="max-width:900px">
+  {% if form.non_field_errors %}<div class="alert error"><svg class="ico"><use href="#i-alert"/></svg><div>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div></div>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="form-grid">
+      {% for f in form %}
+        {% if f.field.widget.input_type == 'checkbox' and f.field.widget.allow_multiple_selected %}
+          <div class="field full{% if f.errors %} has-error{% endif %}"><span class="label">{{ f.label }}</span><div class="checks">{% for c in f %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% empty %}<span class="muted small">No eligible people.</span>{% endfor %}</div>{% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}{% if f.errors %}<ul class="errorlist">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>
+        {% elif f.name == 'description' or f.name == 'policy_note' or f.name == 'notes' %}
+          {% field f full=True %}
+        {% else %}
+          {% field f %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="form-actions"><a class="btn" href="{% url 'adminpanel:crud_list' section.key %}">Cancel</a><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</section>
+{% endblock %}

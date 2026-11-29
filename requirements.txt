@@ -1,0 +1,5 @@
+# Python 3.12 or newer is required by Django 6.x
+Django==6.1.2
+reportlab>=4.0
+# Optional, only for the browser (UI) tests:
+#   pip install playwright && python -m playwright install chromium

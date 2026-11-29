@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Help & leave rules{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Help &amp; leave rules</h1><p>How the portal works, the approval routes and the current leave policy settings.</p></div></div>
+<div class="grid grid-2">
+  <section class="card">
+    <h2>How an application moves</h2>
+    <ol>
+      <li>The scholar submits the form. Casual Leave days are <b>reserved</b> straight away.</li>
+      <li>Each authority decides in order — nobody can skip a stage, and only the person currently responsible can act.</li>
+      <li>Any authority can reject with a reason. The workflow stops and reserved days are released.</li>
+      <li>The Director's approval is final. Reserved days become <b>deducted</b> days.</li>
+    </ol>
+    <h3>Approval routes</h3>
+    {% for r in routes %}<p><b>{{ r.name }}:</b> Scholar → {% for s in r.stages.all %}{{ s.get_stage_display }}{% if not forloop.last %} → {% endif %}{% endfor %}</p>{% endfor %}
+    <p class="small muted">TA scholars use the TA route for all of their leave, so the Faculty In-charge can arrange cover for course duties.</p>
+  </section>
+  <section class="card">
+    <h2>Counting leave days</h2>
+    <p>Days are counted as <b>calendar days, inclusive</b> — Saturdays, Sundays and holidays inside the range count. A request that crosses from one semester into the next is split, and each part is charged to its own semester.</p>
+    <p>Unused Casual Leave from Semester 1 carries into Semester 2 of the same academic year. A new academic year starts again from the semester quota.</p>
+    <p class="notice">Policy values are configurable by the administrator. Where a value could not be checked against an official LNMIIT document it is marked as a demo assumption below.</p>
+  </section>
+</div>
+<section class="card flush section-gap">
+  <div class="card-head"><h2>Leave categories</h2></div>
+  <div class="table-wrap" style="margin-top:10px"><table class="data stack-sm">
+    <thead><tr><th>Category</th><th>Quota</th><th>Documents</th><th>Who can apply</th><th>Policy status</th></tr></thead>
+    <tbody>{% for c in categories %}<tr>
+      <td data-label="Category"><span class="cat-dot" style="background:{{ c.color }}"></span><b>{{ c.name }}</b><div class="row-sub">{{ c.description }}</div></td>
+      <td data-label="Quota">{% if c.tracks_balance %}{{ c.quota_per_semester }} days / semester{% else %}No quota{% endif %}</td>
+      <td data-label="Documents">{% if c.requires_document %}{{ c.document_label }} required{% else %}Optional{% endif %}</td>
+      <td data-label="Who">{% if c.ta_only %}TA scholars only{% else %}All PhD scholars{% endif %}</td>
+      <td data-label="Policy" class="small">{{ c.policy_note }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

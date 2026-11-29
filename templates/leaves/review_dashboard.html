@@ -1,0 +1,88 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ role_title }}{% for d in departments %} · {{ d.name }}{% endfor %}</div>
+    <h1>{% if tab == 'history' %}Decided by me{% elif tab == 'all' %}Applications{% if institution_wide %} across the institute{% elif departments %} in my department{% else %} of my scholars{% endif %}{% else %}Applications waiting for you{% endif %}</h1>
+    <p>{{ guidance }}</p>
+  </div>
+</div>
+
+<div class="grid grid-4">
+  <a class="stat {% if stats.pending %}attention{% endif %}" href="?tab=pending"><div class="label">Need your decision</div><div class="value">{{ stats.pending }}</div><div class="hint">{% if stats.pending %}oldest first{% else %}all caught up{% endif %}</div></a>
+  <a class="stat" href="?tab=history"><div class="label">Decided in last 30 days</div><div class="value">{{ stats.decided_30 }}</div><div class="hint">by you</div></a>
+  <a class="stat" href="?tab=all&status=PENDING"><div class="label">In review (your scope)</div><div class="value">{{ stats.in_review }}</div><div class="hint">at any stage</div></a>
+  <a class="stat" href="?tab=all"><div class="label">Total in your scope</div><div class="value">{{ stats.in_scope }}</div><div class="hint">{% if institution_wide %}institute-wide{% elif departments %}department{% else %}your scholars{% endif %}</div></a>
+</div>
+
+<nav class="tabs section-gap" aria-label="Approval views">
+  <a href="?tab=pending" class="{% if tab != 'history' and tab != 'all' %}active{% endif %}">Needs my decision <span class="count">{{ stats.pending }}</span></a>
+  <a href="?tab=history" class="{% if tab == 'history' %}active{% endif %}">Decided by me</a>
+  <a href="?tab=all" class="{% if tab == 'all' %}active{% endif %}">All applications</a>
+</nav>
+
+{% if tab == 'history' %}
+<section class="card flush">
+  <div class="table-wrap"><table class="data stack-sm">
+    <thead><tr><th>Reference</th><th>Scholar</th><th>Category</th><th>Your decision</th><th>When</th><th>Current status</th><th></th></tr></thead>
+    <tbody>
+    {% for s in decided %}
+      <tr><td data-label="Reference" class="mono">{{ s.application.reference }}</td>
+          <td data-label="Scholar">{{ s.application.scholar|person }}</td>
+          <td data-label="Category">{{ s.application.category.name }}</td>
+          <td data-label="Decision"><span class="badge {% if s.status == 'REJECTED' %}rejected{% else %}approved{% endif %}">{{ s.get_status_display }}</span>{% if s.comments %}<div class="row-sub">“{{ s.comments|truncatechars:70 }}”</div>{% endif %}</td>
+          <td data-label="When" class="nowrap">{{ s.acted_at|date:"d M Y, H:i" }}</td>
+          <td data-label="Status">{% include "partials/status.html" with app=s.application %}</td>
+          <td><a class="btn sm" href="{% url 'leaves:application_detail' s.application.pk %}">Open</a></td></tr>
+    {% empty %}
+      <tr><td colspan="7"><div class="empty"><svg class="ico"><use href="#i-check"/></svg><h3>No decisions yet</h3><p>Applications you recommend, approve or reject will be listed here.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{% elif tab == 'all' %}
+<section class="card flush">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="tab" value="all">
+    <div class="field grow"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Name, roll number or reference"></div>
+    <div class="field"><label for="st">Status</label><select id="st" name="status"><option value="">All</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="ct">Category</label><select id="ct" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <button class="btn primary" type="submit"><svg class="ico"><use href="#i-search"/></svg>Apply</button>
+    {% if q or status or category %}<a class="btn ghost" href="?tab=all">Clear</a>{% endif %}
+  </form>
+  {% include "partials/app_rows.html" with apps=page show_scholar=True %}
+  {% include "partials/pagination.html" %}
+</section>
+
+{% else %}
+  {% if pending_steps %}
+  <div class="queue">
+    {% for step in pending_steps %}{% with app=step.application %}
+    <article class="qcard">
+      <span class="avatar lg">{{ app.scholar|initials }}</span>
+      <div>
+        <div class="who">{{ app.scholar|person }} <span class="muted small">· {{ app.scholar.profile.roll_number }} · {{ app.scholar.profile.department.code }}{% if app.scholar.profile.is_ta_scholar %} · TA{% endif %}</span></div>
+        <div class="meta">
+          <span><span class="cat-dot" style="background:{{ app.category.color }}"></span><b>{{ app.category.name }}</b></span>
+          <span><b>{{ app.start_date|date:"d M" }} – {{ app.end_date|date:"d M Y" }}</b> ({{ app.total_days }} day{{ app.total_days|pluralize }})</span>
+          <span class="mono">{{ app.reference }}</span>
+          <span class="waiting {% if step.waiting_days >= 3 %}old{% endif %}"><svg class="ico" style="width:14px;height:14px"><use href="#i-clock"/></svg> waiting {{ step.activated_at|since }}</span>
+        </div>
+        <div class="reason-snippet">{{ app.reason }}</div>
+        <div class="meta" style="margin-top:6px">
+          {% if app.substitute %}<span>Substitute TA: <b>{{ app.substitute|person }}</b> ({{ app.ta_assignment.course.code }})</span>{% endif %}
+          {% if step.prior %}<span>Recommended by: {% for p in step.prior %}<b>{{ p.acted_by|person }}</b> ({{ p.stage_short }}){% if not forloop.last %}, {% endif %}{% endfor %}</span>{% else %}<span>You are the first reviewer.</span>{% endif %}
+          {% if step.is_final %}<span class="badge info plain">Final decision</span>{% endif %}
+        </div>
+      </div>
+      <a class="btn primary" href="{% url 'leaves:application_detail' app.pk %}">Review <svg class="ico"><use href="#i-arrow"/></svg></a>
+    </article>
+    {% endwith %}{% endfor %}
+  </div>
+  {% else %}
+  <section class="card"><div class="empty"><svg class="ico"><use href="#i-check"/></svg><h3>You're all caught up</h3><p>No application is waiting for your decision. New ones will appear here and in your notifications.</p></div></section>
+  {% endif %}
+{% endif %}
+{% endblock %}

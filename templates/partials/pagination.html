@@ -1,0 +1,13 @@
+{% load ui %}
+{% if page.paginator.num_pages > 1 or page.paginator.count %}
+<div class="pagination">
+  <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+  {% if page.paginator.num_pages > 1 %}
+  <span class="pages">
+    {% if page.has_previous %}<a class="btn sm" href="{% qs page=page.previous_page_number %}">← Previous</a>{% endif %}
+    <span class="btn sm ghost">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn sm" href="{% qs page=page.next_page_number %}">Next →</a>{% endif %}
+  </span>
+  {% endif %}
+</div>
+{% endif %}

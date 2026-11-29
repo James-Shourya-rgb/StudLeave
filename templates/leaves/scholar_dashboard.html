@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<div class="hero">
+  <div>
+    <div class="eyebrow" style="color:#bcd0ff">Welcome back</div>
+    <h1>Hello, {{ user.first_name|default:user.username }}</h1>
+    <p>{% if semester %}Current semester: <b>{{ semester }}</b> ({{ semester.start_date|date:"d M" }} – {{ semester.end_date|date:"d M Y" }}){% else %}No active semester has been configured yet.{% endif %}</p>
+    <div class="hero-meta">
+      <span>{{ user.profile.roll_number }}</span>
+      <span>{{ user.profile.department }}</span>
+      <span>Supervisor: {{ user.profile.supervisor|person }}</span>
+      {% if user.profile.is_ta_scholar %}<span>Teaching Assistant</span>{% endif %}
+    </div>
+  </div>
+  <a class="btn lg" href="{% url 'leaves:apply' %}"><svg class="ico"><use href="#i-plus"/></svg>Apply for leave</a>
+</div>
+
+<div class="grid grid-4 section-gap">
+  <a class="stat {% if counts.pending %}attention{% endif %}" href="{% url 'leaves:my_applications' %}?status=PENDING"><div class="label">Awaiting approval</div><div class="value">{{ counts.pending }}</div><div class="hint">applications in review</div></a>
+  <a class="stat" href="{% url 'leaves:my_applications' %}?status=APPROVED"><div class="label">Approved</div><div class="value">{{ counts.approved }}</div><div class="hint">all time</div></a>
+  <a class="stat" href="{% url 'leaves:my_applications' %}?status=REJECTED"><div class="label">Not approved</div><div class="value">{{ counts.rejected }}</div><div class="hint">all time</div></a>
+  <a class="stat" href="{% url 'leaves:my_applications' %}"><div class="label">Total applications</div><div class="value">{{ counts.total }}</div><div class="hint">view history</div></a>
+</div>
+
+<div class="split section-gap">
+  <div class="stack">
+    {% for c in cards %}
+    <section class="card" aria-labelledby="bal-{{ c.category.pk }}">
+      <div class="card-head">
+        <h2 id="bal-{{ c.category.pk }}">{{ c.category.name }} balance</h2>
+        <a class="btn sm ghost" href="{% url 'leaves:balance' %}">How is this calculated? →</a>
+      </div>
+      <div class="balance">
+        <div class="big-number">{{ c.bal.available }}<small> days available</small></div>
+        <div>
+          <div class="meter" role="img" aria-label="{{ c.bal.used }} used, {{ c.bal.reserved }} reserved of {{ c.bal.entitlement }}">
+            <span class="used" style="width:{{ c.pct_used }}%"></span><span class="reserved" style="width:{{ c.pct_reserved }}%"></span>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--brand-600)"></i>Used {{ c.bal.used }}</span>
+            <span><i style="background:#f2b84b"></i>Reserved by pending {{ c.bal.reserved }}</span>
+            <span><i style="background:var(--muted-bg);border:1px solid var(--line-2)"></i>Entitlement {{ c.bal.entitlement }}</span>
+          </div>
+        </div>
+      </div>
+      <table class="breakdown" style="margin-top:12px">
+        <tr><td>Semester quota</td><td>{{ c.bal.quota }}</td></tr>
+        {% if c.bal.carry_from %}<tr><td>Carried forward from {{ c.bal.carry_from.name }}</td><td>+{{ c.bal.carry_forward }}</td></tr>{% endif %}
+        {% if c.bal.adjustments %}<tr><td>Administrative adjustments</td><td>{{ c.bal.adjustments|signed }}</td></tr>{% endif %}
+        <tr><td>Approved and deducted</td><td>−{{ c.bal.used }}</td></tr>
+        <tr><td>Reserved by applications in review</td><td>−{{ c.bal.reserved }}</td></tr>
+        <tr class="total"><td>Available to apply</td><td>{{ c.bal.available }}</td></tr>
+      </table>
+    </section>
+    {% empty %}
+    <section class="card"><div class="empty"><svg class="ico"><use href="#i-calendar"/></svg><h3>No balance to show</h3><p>An active semester has not been configured.</p></div></section>
+    {% endfor %}
+
+    <section class="card flush">
+      <div class="card-head"><h2>Recent applications</h2><a class="btn sm" href="{% url 'leaves:my_applications' %}">See all</a></div>
+      <div style="margin-top:12px">{% include "partials/app_rows.html" with apps=recent compact=True empty_text="You haven't applied for leave yet. Use “Apply for leave” to start." %}</div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>In review</h2></div>
+      {% for app in in_review %}
+        {% with step=app.current_step %}
+        <a href="{% url 'leaves:application_detail' app.pk %}" style="display:block;color:inherit;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="display:flex;justify-content:space-between;gap:8px"><b>{{ app.category.name }}</b><span class="mono small">{{ app.reference }}</span></div>
+          <div class="small muted">{{ app.start_date|date:"d M" }} – {{ app.end_date|date:"d M Y" }} · {{ app.total_days }} day{{ app.total_days|pluralize }}</div>
+          <div style="margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">{% include "partials/status.html" %} {% include "partials/mini_steps.html" %}</div>
+          {% if step %}<div class="small" style="margin-top:4px">With <b>{{ step.assigned_to|person }}</b> ({{ step.get_stage_display }})</div>{% endif %}
+        </a>
+        {% endwith %}
+      {% empty %}
+        <div class="empty" style="padding:16px"><p>Nothing waiting for approval.</p></div>
+      {% endfor %}
+    </section>
+
+    {% if category_days %}
+    <section class="card">
+      <div class="card-head"><h2>This semester by category</h2></div>
+      <table class="breakdown">
+        {% for cat, d in category_days.items %}
+          <tr><td><span class="cat-dot" style="background:{{ cat.color }}"></span>{{ cat.name }}</td><td>{{ d.approved }} approved{% if d.pending %} · {{ d.pending }} pending{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="small muted" style="margin:8px 0 0">Only Casual / Personal Leave uses the semester quota.</p>
+    </section>
+    {% endif %}
+
+    {% if ta_assignments %}
+    <section class="card">
+      <div class="card-head"><h2>My TA assignment</h2></div>
+      {% for t in ta_assignments %}
+        <dl class="details">
+          <dt>Course</dt><dd>{{ t.course }}{% if t.is_primary %} <span class="chip">Primary</span>{% endif %}</dd>
+          <dt>Period</dt><dd>{{ t.start_date|date:"d M Y" }} – {% if t.end_date %}{{ t.end_date|date:"d M Y" }}{% else %}ongoing{% endif %}</dd>
+          <dt>Faculty In-charge</dt><dd>{{ t.faculty_in_charge|person }}</dd>
+          <dt>Eligible substitutes</dt><dd>{% for s in t.eligible_substitutes.all %}{{ s|person }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">None configured</span>{% endfor %}</dd>
+        </dl>
+      {% endfor %}
+      <p class="small muted" style="margin:10px 0 0">Your leave goes to your Faculty In-charge first. Assignments are managed by the administrator.</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

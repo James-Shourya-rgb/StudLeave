@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Supervisor assignments{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Supervisor assignments</h1><p>The thesis supervisor is the first approver for regular scholars. Changing a supervisor affects new applications; applications already in review keep their current approver.</p></div></div>
+<section class="card flush">
+  <form class="toolbar" method="get">
+    <div class="field"><label for="d">Department</label><select id="d" name="department" onchange="this.form.submit()"><option value="">All</option>{% for d in departments %}<option value="{{ d.pk }}" {% if department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+    <label class="check" style="align-self:center"><input type="checkbox" name="missing" value="1" {% if missing %}checked{% endif %} onchange="this.form.submit()"> Only scholars without a supervisor</label>
+  </form>
+  <div class="table-wrap"><table class="data stack-sm">
+    <thead><tr><th>Scholar</th><th>Department</th><th>Route</th><th>Current supervisor</th><th>Change to</th></tr></thead>
+    <tbody>{% for s in scholars %}
+      <tr><td data-label="Scholar"><div class="row-title">{{ s|person }}</div><div class="row-sub">{{ s.profile.roll_number }}{% if not s.is_active %} · inactive{% endif %}</div></td>
+        <td data-label="Department">{{ s.profile.department.code }}</td>
+        <td data-label="Route">{% if s.profile.is_ta_scholar %}<span class="badge info plain">TA route</span>{% else %}Regular{% endif %}</td>
+        <td data-label="Supervisor">{% if s.profile.supervisor %}{{ s.profile.supervisor|person }}{% else %}<span class="badge rejected">Not assigned</span>{% endif %}</td>
+        <td data-label="Change"><form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="scholar" value="{{ s.pk }}">
+          <select name="supervisor" aria-label="New supervisor for {{ s|person }}" style="min-width:200px">{% for f in faculty %}<option value="{{ f.pk }}" {% if f.pk == s.profile.supervisor_id %}selected{% endif %}>{{ f|person }} ({{ f.profile.department.code }})</option>{% endfor %}</select>
+          <button class="btn sm primary" type="submit">Save</button></form></td></tr>
+    {% empty %}<tr><td colspan="5"><div class="empty"><p>No scholars match.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

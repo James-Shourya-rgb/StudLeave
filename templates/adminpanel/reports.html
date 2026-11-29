@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports</h1><p>Each report can be filtered, viewed on screen and downloaded as CSV (for Excel) or as a formatted PDF.</p></div></div>
+<div class="grid grid-3">
+  {% for key, info in reports.items %}
+    <a class="stat" href="{% url 'adminpanel:report' key %}"><div class="label"><svg class="ico"><use href="#i-chart"/></svg></div><div class="row-title" style="font-size:1.05rem;margin-top:6px">{{ info.0 }}</div><div class="hint">{{ info.1 }}</div></a>
+  {% endfor %}
+</div>
+{% endblock %}

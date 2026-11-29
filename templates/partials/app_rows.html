@@ -1,0 +1,22 @@
+{% load ui %}
+<div class="table-wrap">
+<table class="data stack-sm">
+  <thead><tr><th>Reference</th>{% if show_scholar %}<th>Scholar</th>{% endif %}<th>Category</th><th>Dates</th><th class="num">Days</th><th>Status</th>{% if not compact %}<th>Progress</th>{% endif %}<th></th></tr></thead>
+  <tbody>
+  {% for app in apps %}
+    <tr>
+      <td data-label="Reference"><a class="mono" href="{% url 'leaves:application_detail' app.pk %}">{{ app.reference }}</a>{% if not compact %}<div class="row-sub">{{ app.submitted_at|date:"d M Y" }}</div>{% endif %}</td>
+      {% if show_scholar %}<td data-label="Scholar"><div class="row-title">{{ app.scholar|person }}</div><div class="row-sub">{{ app.scholar.profile.roll_number }} · {{ app.scholar.profile.department.code }}</div></td>{% endif %}
+      <td data-label="Category"><span class="cat-dot" style="background:{{ app.category.color }}"></span>{% if compact %}{{ app.category.short_name|default:app.category.name }}{% else %}{{ app.category.name }}{% endif %}</td>
+      <td data-label="Dates" class="nowrap">{{ app.start_date|date:"d M" }} – {{ app.end_date|date:"d M Y" }}</td>
+      <td data-label="Days" class="num">{{ app.total_days }}</td>
+      <td data-label="Status">{% include "partials/status.html" %}</td>
+      {% if not compact %}<td data-label="Progress">{% include "partials/mini_steps.html" %}</td>{% endif %}
+      <td><a class="btn sm" href="{% url 'leaves:application_detail' app.pk %}">Open</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8"><div class="empty"><svg class="ico"><use href="#i-inbox"/></svg><h3>No applications here</h3><p>{{ empty_text|default:"Nothing matches the current filters." }}</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

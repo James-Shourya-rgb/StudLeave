@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}System settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>System settings</h1><p>Portal-wide options. Changes are recorded in the audit log.</p></div></div>
+<section class="card" style="max-width:860px">
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="form-section"><h3>Institution</h3><div class="form-grid">{% field form.institute_name full=True %}{% field form.portal_name %}{% field form.support_contact %}</div></div>
+    <div class="form-section"><h3>Supporting documents</h3><div class="form-grid">{% field form.max_upload_mb %}{% field form.max_documents_per_application %}{% field form.allowed_extensions full=True %}</div></div>
+    <div class="form-section"><h3>Workflow &amp; notifications</h3>{% field form.allow_withdrawal %}{% field form.email_notifications %}<p class="help">Email uses the server's configured email backend (console output by default). In-app notifications are always on.</p></div>
+    <div class="form-actions"><button class="btn primary" type="submit">Save settings</button></div>
+  </form>
+</section>
+{% endblock %}

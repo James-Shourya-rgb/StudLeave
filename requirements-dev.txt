@@ -1,0 +1,7 @@
+# Everything in requirements.txt plus the tools needed for the browser (UI) tests.
+-r requirements.txt
+playwright>=1.40
+# After installing, download the browser once:
+#   python -m playwright install chromium
+# On Linux CI machines you may also need the system libraries:
+#   python -m playwright install --with-deps chromium

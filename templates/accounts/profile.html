@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div style="display:flex;gap:16px;align-items:center"><span class="avatar lg">{{ user|initials }}</span>
+    <div><h1>{{ user|person }}</h1><p>{{ user_role_label }}{% if profile.department %} · {{ profile.department }}{% endif %}</p></div></div>
+  <div class="page-actions"><a class="btn" href="{% url 'accounts:password_change' %}">Change password</a></div>
+</div>
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Account</h2></div>
+    <dl class="details">
+      <dt>Username</dt><dd class="mono">{{ user.username }}</dd>
+      <dt>Email</dt><dd>{{ user.email|default:"—" }}</dd>
+      <dt>Role</dt><dd>{{ user_role_label }}</dd>
+      {% if profile.designation %}<dt>Designation</dt><dd>{{ profile.designation }}</dd>{% endif %}
+      <dt>Department</dt><dd>{{ profile.department|default:"—" }}</dd>
+      <dt>Phone</dt><dd>{{ profile.phone|default:"—" }}</dd>
+      {% if profile.is_scholar %}
+        <dt>Roll number</dt><dd>{{ profile.roll_number }}</dd>
+        <dt>Programme</dt><dd>{{ profile.programme }}</dd>
+        <dt>Enrolled</dt><dd>{{ profile.enrollment_date|date:"d M Y"|default:"—" }}</dd>
+        <dt>Thesis supervisor</dt><dd>{{ profile.supervisor|person }}</dd>
+        <dt>Teaching Assistant</dt><dd>{% if profile.is_ta_scholar %}Yes{% else %}No{% endif %}</dd>
+      {% endif %}
+    </dl>
+    <p class="small muted" style="margin:12px 0 0">Profile details are maintained by the administrator. Contact {{ portal.support_contact }} for corrections.</p>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Responsibilities</h2></div>
+    {% for h in hod_of %}<p><span class="chip">HOD</span> {{ h.department }}</p>{% endfor %}
+    {% for o in offices %}<p><span class="chip">{{ o.get_office_display }}</span></p>{% endfor %}
+    {% if scholars %}<h3>Scholars I supervise</h3><ul>{% for s in scholars %}<li>{{ s.user|person }} <span class="muted small">{{ s.roll_number }}</span></li>{% endfor %}</ul>{% endif %}
+    {% if fic_assignments %}<h3>TAs I am in charge of</h3><ul>{% for t in fic_assignments %}<li>{{ t.scholar|person }} — {{ t.course.code }}</li>{% endfor %}</ul>{% endif %}
+    {% if ta_assignments %}<h3>My TA assignments</h3><ul>{% for t in ta_assignments %}<li>{{ t.course }} — Faculty In-charge {{ t.faculty_in_charge|person }}</li>{% endfor %}</ul>{% endif %}
+    {% if not hod_of and not offices and not scholars and not fic_assignments and not ta_assignments %}<p class="muted">No approval responsibilities are assigned to this account.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

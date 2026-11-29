@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p>Append-only record of sign-ins, data changes, decisions, downloads and denied access attempts.</p></div></div>
+<section class="card flush">
+  <form class="toolbar" method="get">
+    <div class="field grow"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}" placeholder="Person or description"></div>
+    <div class="field"><label for="ac">Area</label><select id="ac" name="action"><option value="">All</option>{% for p in prefixes %}<option value="{{ p }}" {% if action == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+    <button class="btn primary" type="submit">Filter</button>
+  </form>
+  <div class="table-wrap"><table class="data stack-sm">
+    <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Description</th><th>IP</th></tr></thead>
+    <tbody>{% for a in page %}<tr><td data-label="When" class="nowrap small">{{ a.timestamp|date:"d M Y, H:i:s" }}</td><td data-label="Who">{{ a.actor_name|default:"System" }}</td><td data-label="Action"><span class="chip mono">{{ a.action }}</span></td><td data-label="Description">{{ a.summary }}</td><td data-label="IP" class="small muted">{{ a.ip_address|default:"" }}</td></tr>{% empty %}<tr><td colspan="5"><div class="empty"><p>No entries.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+</section>
+{% endblock %}

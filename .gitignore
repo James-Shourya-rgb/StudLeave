@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+db.sqlite3
+private_media/
+.test_private_media/
+staticfiles/
+.env
+.env.*

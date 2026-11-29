@@ -1,0 +1,8 @@
+{% if messages %}
+  {% for m in messages %}
+    <div class="alert {{ m.tags|default:'info' }}" role="{% if m.tags == 'error' %}alert{% else %}status{% endif %}">
+      <svg class="ico"><use href="#{% if m.tags == 'success' %}i-check{% elif m.tags == 'error' or m.tags == 'warning' %}i-alert{% else %}i-info{% endif %}"/></svg>
+      <div>{{ m }}</div>
+    </div>
+  {% endfor %}
+{% endif %}

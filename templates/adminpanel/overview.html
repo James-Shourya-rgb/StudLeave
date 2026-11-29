@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Administrator</div><h1>Portal overview</h1><p>{% if semester %}Active semester: <b>{{ semester }}</b>.{% endif %} Manage people, approval structure, policies and records from the menu.</p></div>
+  <div class="page-actions"><a class="btn" href="{% url 'adminpanel:reports' %}"><svg class="ico"><use href="#i-chart"/></svg>Reports</a><a class="btn primary" href="{% url 'adminpanel:user_create' %}"><svg class="ico"><use href="#i-plus"/></svg>New user</a></div>
+</div>
+
+{% if warnings %}
+<section class="card" style="border-color:#f3c46b;margin-bottom:16px">
+  <div class="card-head"><h2>Needs attention</h2><span class="badge pending">{{ warnings|length }}</span></div>
+  {% for text, url, arg in warnings %}
+    <div class="alert warning" style="margin-bottom:8px"><svg class="ico"><use href="#i-alert"/></svg><div style="flex:1">{{ text }}</div><a class="btn sm" href="{% if arg %}{% url url arg %}{% else %}{% url url %}{% endif %}{% if url == 'adminpanel:applications' %}?attention=1{% elif url == 'adminpanel:supervisors' %}?missing=1{% endif %}">Fix</a></div>
+  {% endfor %}
+</section>
+{% else %}
+<div class="alert success"><svg class="ico"><use href="#i-check"/></svg><div>Configuration looks complete: every department has an HOD, the DOAA and Director are set, and every scholar can be routed.</div></div>
+{% endif %}
+
+<div class="grid grid-4">
+  <a class="stat" href="{% url 'adminpanel:scholars' %}"><div class="label">Active scholars</div><div class="value">{{ stats.scholars }}</div><div class="hint">{{ stats.ta_scholars }} are TA scholars</div></a>
+  <a class="stat" href="{% url 'adminpanel:faculty' %}"><div class="label">Faculty &amp; authorities</div><div class="value">{{ stats.faculty }}</div><div class="hint">{{ stats.departments }} departments</div></a>
+  <a class="stat {% if stats.pending %}attention{% endif %}" href="{% url 'adminpanel:applications' %}?status=PENDING"><div class="label">In review</div><div class="value">{{ stats.pending }}</div><div class="hint">applications</div></a>
+  <a class="stat" href="{% url 'adminpanel:applications' %}"><div class="label">Decided</div><div class="value">{{ stats.approved }} / {{ stats.rejected }}</div><div class="hint">approved / rejected</div></a>
+</div>
+
+<div class="grid grid-2 section-gap">
+  <section class="card">
+    <div class="card-head"><h2>Where applications are waiting</h2></div>
+    {% for label, n in pipeline %}
+      <div class="hbar"><span>{{ label }}</span><span class="track"><span class="fill" style="width:{% widthratio n pipeline_max 100 %}%"></span></span><span class="n">{{ n }}</span></div>
+    {% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Applications by category</h2></div>
+    {% for row in by_category %}
+      <div class="hbar"><span><span class="cat-dot" style="background:{{ row.category__color }}"></span>{{ row.category__name }}</span><span class="track"><span class="fill" style="width:{% widthratio row.n stats.total 100 %}%;background:{{ row.category__color }}"></span></span><span class="n">{{ row.n }}</span></div>
+    {% empty %}<p class="muted">No applications yet.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="card flush section-gap">
+    <div class="card-head"><h2>Latest applications</h2><a class="btn sm" href="{% url 'adminpanel:applications' %}">All applications</a></div>
+    <div style="margin-top:10px">{% include "partials/app_rows.html" with apps=recent show_scholar=True %}</div>
+</section>
+<div class="section-gap">
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><a class="btn sm" href="{% url 'adminpanel:audit' %}">Audit log</a></div>
+    <ol class="timeline">{% for a in recent_audit %}<li><span class="tdot info"></span><div class="t-title">{{ a.summary }}</div><div class="t-meta">{{ a.actor_name|default:"System" }} · {{ a.timestamp|date:"d M Y, H:i" }}</div></li>{% endfor %}</ol>
+  </section>
+</div>
+{% endblock %}

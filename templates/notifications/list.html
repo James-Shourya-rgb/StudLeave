@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Notifications</h1><p>Updates about applications you submitted or need to review.</p></div>
+  <div class="page-actions">
+    {% if unread_notifications %}<form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}<button class="btn" type="submit"><svg class="ico"><use href="#i-check"/></svg>Mark all as read</button></form>{% endif %}
+  </div>
+</div>
+<nav class="tabs"><a href="?show=all" class="{% if show != 'unread' %}active{% endif %}">All</a><a href="?show=unread" class="{% if show == 'unread' %}active{% endif %}">Unread <span class="count">{{ unread_notifications }}</span></a></nav>
+<section class="card flush">
+  {% for n in page %}
+    <a class="note {% if not n.is_read %}unread{% endif %}" href="{% url 'notifications:open' n.pk %}">
+      <span class="note-icon {{ n.kind }}"><svg class="ico"><use href="#{% if n.kind == 'ACTION' %}i-inbox{% elif n.kind == 'SUCCESS' %}i-check{% elif n.kind == 'WARNING' %}i-alert{% else %}i-info{% endif %}"/></svg></span>
+      <span><div class="note-title">{{ n.title }}</div><div class="note-body">{{ n.message }}</div><div class="note-time">{{ n.created_at|date:"d M Y, H:i" }} · {{ n.get_kind_display }}</div></span>
+    </a>
+  {% empty %}
+    <div class="empty"><svg class="ico"><use href="#i-bell"/></svg><h3>No notifications</h3><p>You'll be notified here whenever an application changes.</p></div>
+  {% endfor %}
+  {% include "partials/pagination.html" %}
+</section>
+{% endblock %}

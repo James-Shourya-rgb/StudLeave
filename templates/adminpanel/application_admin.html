@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Manage {{ app.reference }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{% url 'adminpanel:applications' %}">Leave applications</a></div><h1>{{ app.reference }} · {{ app.scholar|person }}</h1><p>{{ app.category.name }}, {{ app.start_date|date:"d M Y" }} – {{ app.end_date|date:"d M Y" }} ({{ app.total_days }} days) · {% include "partials/status.html" %}</p></div>
+  <div class="page-actions"><a class="btn" href="{% url 'leaves:application_detail' app.pk %}">Full application view</a><a class="btn" href="{% url 'leaves:application_pdf' app.pk %}"><svg class="ico"><use href="#i-download"/></svg>PDF</a></div></div>
+<div class="split">
+  <div class="stack">
+    <section class="card flush"><div class="card-head"><h2>Approval steps</h2></div>
+      <div class="table-wrap" style="margin-top:10px"><table class="data"><thead><tr><th>#</th><th>Stage</th><th>Assigned to</th><th>Decision</th><th>When</th></tr></thead>
+      <tbody>{% for s in steps %}<tr><td>{{ s.sequence }}</td><td>{{ s.get_stage_display }}{% if s.is_final %} <span class="chip">final</span>{% endif %}</td><td>{{ s.assigned_to|person }}{% if s.assigned_to and not s.assigned_to.is_active %} <span class="badge rejected">inactive</span>{% endif %}</td><td><span class="badge {% if s.status == 'REJECTED' %}rejected{% elif s.status == 'PENDING' %}pending{% elif s.status == 'RECOMMENDED' or s.status == 'APPROVED' %}approved{% else %}muted{% endif %}">{{ s.get_status_display }}</span>{% if s.comments %}<div class="row-sub">{{ s.comments }}</div>{% endif %}</td><td class="nowrap small">{{ s.acted_at|date:"d M Y H:i"|default:"—" }}</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    <section class="card flush"><div class="card-head"><h2>Ledger entries</h2></div>
+      <div class="table-wrap" style="margin-top:10px"><table class="data"><thead><tr><th>When</th><th>Type</th><th>Semester</th><th class="num">Days</th><th>By</th></tr></thead>
+      <tbody>{% for l in ledger %}<tr><td class="small nowrap">{{ l.created_at|date:"d M Y H:i" }}</td><td>{{ l.get_entry_type_display }}</td><td>{{ l.semester }}</td><td class="num">{{ l.days|signed }}</td><td>{{ l.created_by|person }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">This category does not use a balance.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+  </div>
+  <div class="stack">
+    {% if current %}
+    <section class="card decision">
+      <div class="card-head"><h2>Reassign current approver</h2></div>
+      <p class="small muted">Use this when the approver for the <b>{{ current.get_stage_display }}</b> stage is unavailable, deactivated or missing. The stage itself cannot be skipped.</p>
+      <p>Currently: <b>{{ current.assigned_to|person }}</b>{% if current.assigned_to and not current.assigned_to.is_active %} <span class="badge rejected">inactive</span>{% endif %}{% if current_term_ended %} <span class="badge rejected">term ended</span>{% endif %}</p>
+      <p class="notice small">{{ reassign_rule }}</p>
+      {% if form.fields.approver.queryset.exists %}
+      <form method="post" data-confirm="Reassign the {{ current.get_stage_display }} stage of {{ app.reference }}?">{% csrf_token %}
+        {% field form.approver label="New approver" %}{% field form.reason label="Reason (recorded in the timeline)" %}
+        <button class="btn primary" type="submit">Reassign</button>
+      </form>
+      {% else %}
+      <div class="alert warning"><svg class="ico"><use href="#i-alert"/></svg><div>Nobody else is currently eligible for this stage. Update the relevant assignment (HOD assignments / DOAA &amp; Director / user roles) first.</div></div>
+      {% endif %}
+    </section>
+    {% endif %}
+    <section class="card"><div class="card-head"><h2>Audit trail</h2></div>
+      <ol class="timeline">{% for a in audit_entries %}<li><span class="tdot info"></span><div class="t-title">{{ a.summary }}</div><div class="t-meta">{{ a.actor_name|default:"System" }} · {{ a.timestamp|date:"d M Y, H:i" }}{% if a.ip_address %} · {{ a.ip_address }}{% endif %}</div></li>{% empty %}<li class="muted">No audit entries.</li>{% endfor %}</ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

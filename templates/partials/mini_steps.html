@@ -1,0 +1,1 @@
+{% load ui %}<span class="mini-steps" aria-hidden="true">{% for s in app.steps.all %}<i class="{{ s|step_state }}" title="{{ s.stage_short }}: {{ s.get_status_display }}"></i>{% endfor %}</span>

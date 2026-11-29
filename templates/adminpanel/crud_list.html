@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ section.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>{% if section.group %}<div class="eyebrow">{{ section.group }}</div>{% endif %}<h1>{{ section.title }}</h1><p>{{ section.intro }}</p></div>
+  <div class="page-actions">
+    {% if section.key == 'semesters' %}<a class="btn" href="{% url 'adminpanel:crud_list' 'years' %}">Academic years</a>{% endif %}
+    {% if section.key == 'years' %}<a class="btn" href="{% url 'adminpanel:crud_list' 'semesters' %}">Semesters</a>{% endif %}
+    <a class="btn primary" href="{% url 'adminpanel:crud_create' section.key %}"><svg class="ico"><use href="#i-plus"/></svg>Add {{ section.singular }}</a>
+  </div>
+</div>
+<section class="card flush">
+  {% if section.search or section.filters %}
+  <form class="toolbar" method="get">
+    {% if section.search %}<div class="field grow"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}"></div>{% endif %}
+    {% for param, label, choices, fn in section.filters %}<div class="field"><label for="f-{{ param }}">{{ label }}</label><select id="f-{{ param }}" name="{{ param }}"><option value="">All</option>{% for v, l in choices %}<option value="{{ v }}" {% if active_filters|get:param == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>{% endfor %}
+    <button class="btn primary" type="submit">Filter</button>
+  </form>
+  {% endif %}
+  <div class="table-wrap"><table class="data stack-sm">
+    <thead><tr>{% for label, fn in section.columns %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>{% for label, c in row.cells %}<td data-label="{{ label }}">{{ c|cell }}</td>{% endfor %}
+        <td class="nowrap"><a class="btn sm" href="{% url 'adminpanel:crud_edit' section.key row.obj.pk %}"><svg class="ico"><use href="#i-edit"/></svg>Edit</a>
+        {% if section.toggle %}<form method="post" action="{% url 'adminpanel:crud_toggle' section.key row.obj.pk %}" style="display:inline" data-confirm="{% if row.obj.is_active %}Deactivate this {{ section.singular }}? It stays in the records but is no longer used for new applications.{% else %}Reactivate this {{ section.singular }}?{% endif %}" data-confirm-tone="{% if row.obj.is_active %}danger solid{% else %}primary{% endif %}">{% csrf_token %}<button class="btn sm {% if row.obj.is_active %}danger{% endif %}" type="submit">{% if row.obj.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="{{ section.columns|length|add:1 }}"><div class="empty"><h3>Nothing here yet</h3><p>Use “Add {{ section.singular }}” to create the first one.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+</section>
+{% endblock %}

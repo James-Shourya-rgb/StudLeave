@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My applications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My applications</h1><p>Every leave application you have submitted, newest first. Open one to see the full approval timeline.</p></div>
+  <div class="page-actions"><a class="btn primary" href="{% url 'leaves:apply' %}"><svg class="ico"><use href="#i-plus"/></svg>Apply for leave</a></div>
+</div>
+<section class="card flush">
+  <form class="toolbar" method="get">
+    <div class="field"><label for="f-status">Status</label>
+      <select id="f-status" name="status" onchange="this.form.submit()"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="f-cat">Category</label>
+      <select id="f-cat" name="category" onchange="this.form.submit()"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <noscript><button class="btn">Filter</button></noscript>
+    {% if status or category %}<a class="btn ghost" href="{% url 'leaves:my_applications' %}">Clear filters</a>{% endif %}
+  </form>
+  {% include "partials/app_rows.html" with apps=page empty_text="No applications match these filters." %}
+  {% include "partials/pagination.html" %}
+</section>
+{% endblock %}
