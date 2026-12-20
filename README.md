@@ -27,8 +27,7 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-Open <http://127.0.0.1:8000/>. The ZIP also ships a ready, migrated and seeded `db.sqlite3`, so
-`migrate` and `seed_demo` will simply report that everything is already in place.
+The database is created locally when migrations are applied. Run `python manage.py seed_demo` to populate it with fictional demo users, assignments, and applications.
 
 * Start over with a clean demo: `python manage.py seed_demo --fresh` (deletes **all** data first).
 * Reset every demo password: `python manage.py seed_demo --reset-passwords`.
